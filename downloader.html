@@ -1,0 +1,1002 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Video Downloader</title>
+    <style>
+        :root {
+            --primary-color: #3498db;
+            --secondary-color: #2980b9;
+            --background-color: #f5f7fa;
+            --card-color: #ffffff;
+            --text-color: #333333;
+            --text-light: #777777;
+            --border-color: #e0e0e0;
+            --success-color: #2ecc71;
+            --error-color: #e74c3c;
+            --shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            --transition: all 0.3s ease;
+        }
+
+        .dark-mode {
+            --primary-color: #3498db;
+            --secondary-color: #2980b9;
+            --background-color: #1a1a1a;
+            --card-color: #2d2d2d;
+            --text-color: #f0f0f0;
+            --text-light: #aaaaaa;
+            --border-color: #444444;
+            --shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--background-color);
+            color: var(--text-color);
+            transition: var(--transition);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            background-color: var(--card-color);
+            box-shadow: var(--shadow);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+
+        .theme-toggle {
+            background: none;
+            border: none;
+            color: var(--text-color);
+            cursor: pointer;
+            font-size: 1.2rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem;
+            border-radius: 5px;
+            transition: var(--transition);
+        }
+
+        .theme-toggle:hover {
+            background-color: var(--background-color);
+        }
+
+        main {
+            flex: 1;
+            padding: 2rem;
+            max-width: 1200px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        .hero {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .hero h1 {
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(45deg, var(--primary-color), var(--secondary-color));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .hero p {
+            color: var(--text-light);
+            font-size: 1.1rem;
+        }
+
+        .input-section {
+            background-color: var(--card-color);
+            border-radius: 10px;
+            padding: 2rem;
+            box-shadow: var(--shadow);
+            margin-bottom: 2rem;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .url-input-container {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        @media (max-width: 768px) {
+            .url-input-container {
+                flex-direction: column;
+            }
+        }
+
+        .url-input {
+            flex: 1;
+            padding: 1rem;
+            border: 1px solid var(--border-color);
+            border-radius: 5px;
+            font-size: 1rem;
+            background-color: var(--background-color);
+            color: var(--text-color);
+            transition: var(--transition);
+        }
+
+        .url-input:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.2);
+        }
+
+        .download-btn {
+            padding: 1rem 2rem;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .download-btn:hover:not(:disabled) {
+            background-color: var(--secondary-color);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .download-btn:disabled {
+            background-color: var(--text-light);
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .platform-indicator {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 1rem;
+            justify-content: center;
+        }
+
+        .platform {
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: bold;
+            opacity: 0.5;
+            transition: var(--transition);
+            background-color: var(--background-color);
+        }
+
+        .platform.active {
+            opacity: 1;
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .video-info {
+            background-color: var(--card-color);
+            border-radius: 10px;
+            padding: 2rem;
+            box-shadow: var(--shadow);
+            margin-bottom: 2rem;
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .video-info.visible {
+            display: block;
+        }
+
+        .video-preview {
+            display: flex;
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        @media (max-width: 768px) {
+            .video-preview {
+                flex-direction: column;
+            }
+        }
+
+        .thumbnail {
+            width: 300px;
+            height: 169px;
+            border-radius: 10px;
+            overflow: hidden;
+            flex-shrink: 0;
+            background-color: var(--background-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .thumbnail img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .video-details {
+            flex: 1;
+        }
+
+        .video-title {
+            font-size: 1.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .video-meta {
+            color: var(--text-light);
+            margin-bottom: 1rem;
+        }
+
+        .download-options {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 1rem;
+        }
+
+        .download-option {
+            background-color: var(--background-color);
+            border: 1px solid var(--border-color);
+            border-radius: 5px;
+            padding: 1.5rem;
+            text-align: center;
+            transition: var(--transition);
+        }
+
+        .download-option:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow);
+            border-color: var(--primary-color);
+        }
+
+        .download-option h3 {
+            margin-bottom: 0.5rem;
+            color: var(--primary-color);
+        }
+
+        .download-option p {
+            color: var(--text-light);
+            font-size: 0.9rem;
+            margin-bottom: 1rem;
+        }
+
+        .download-option-btn {
+            padding: 0.5rem 1rem;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: var(--transition);
+            width: 100%;
+        }
+
+        .download-option-btn:hover:not(:disabled) {
+            background-color: var(--secondary-color);
+        }
+
+        .download-option-btn:disabled {
+            background-color: var(--text-light);
+            cursor: not-allowed;
+        }
+
+        .progress-container {
+            display: none;
+            text-align: center;
+            padding: 2rem;
+        }
+
+        .progress-container.visible {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .progress-bar {
+            height: 10px;
+            background-color: var(--border-color);
+            border-radius: 5px;
+            margin: 1rem 0;
+            overflow: hidden;
+        }
+
+        .progress {
+            height: 100%;
+            background-color: var(--primary-color);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .download-progress {
+            margin-top: 1rem;
+            display: none;
+        }
+
+        .download-progress.visible {
+            display: block;
+        }
+
+        .history-section {
+            background-color: var(--card-color);
+            border-radius: 10px;
+            padding: 2rem;
+            box-shadow: var(--shadow);
+            animation: fadeIn 0.5s ease;
+        }
+
+        .history-section h2 {
+            margin-bottom: 1rem;
+        }
+
+        .history-list {
+            list-style: none;
+        }
+
+        .history-item {
+            padding: 1rem;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .history-item:last-child {
+            border-bottom: none;
+        }
+
+        .history-item-info {
+            flex: 1;
+        }
+
+        .history-item-title {
+            font-weight: bold;
+            margin-bottom: 0.25rem;
+        }
+
+        .history-item-url {
+            color: var(--text-light);
+            font-size: 0.9rem;
+            word-break: break-all;
+        }
+
+        .history-item-action {
+            color: var(--primary-color);
+            cursor: pointer;
+            margin-left: 1rem;
+            padding: 0.5rem;
+            border-radius: 5px;
+            transition: var(--transition);
+        }
+
+        .history-item-action:hover {
+            background-color: var(--background-color);
+        }
+
+        footer {
+            text-align: center;
+            padding: 1rem;
+            color: var(--text-light);
+            font-size: 0.9rem;
+            margin-top: auto;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            padding: 1rem 1.5rem;
+            background-color: var(--card-color);
+            color: var(--text-color);
+            border-radius: 5px;
+            box-shadow: var(--shadow);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            transform: translateY(100px);
+            opacity: 0;
+            transition: var(--transition);
+            z-index: 1000;
+        }
+
+        .toast.visible {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        .toast.success {
+            border-left: 4px solid var(--success-color);
+        }
+
+        .toast.error {
+            border-left: 4px solid var(--error-color);
+        }
+
+        .download-status {
+            margin-top: 1rem;
+            padding: 1rem;
+            border-radius: 5px;
+            background-color: var(--background-color);
+            display: none;
+        }
+
+        .download-status.visible {
+            display: block;
+        }
+
+        .download-status.success {
+            border-left: 4px solid var(--success-color);
+        }
+
+        .error-message {
+            color: var(--error-color);
+            text-align: center;
+            padding: 1rem;
+            display: none;
+        }
+
+        .error-message.visible {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="logo">Video Downloader</div>
+        <button class="theme-toggle" id="themeToggle">
+            <i class="fas fa-moon"></i> Dark Mode
+        </button>
+    </header>
+
+    <main>
+        <section class="hero">
+            <h1>Download Videos Easily</h1>
+            <p>Paste a link from YouTube, Instagram, or Facebook to download videos in various formats</p>
+        </section>
+
+        <section class="input-section">
+            <div class="url-input-container">
+                <input type="text" class="url-input" id="videoUrl" placeholder="Paste video URL here...">
+                <button class="download-btn" id="fetchInfoBtn">
+                    <i class="fas fa-download"></i> Get Video Info
+                </button>
+            </div>
+            <div class="platform-indicator">
+                <div class="platform" data-platform="youtube">YouTube</div>
+                <div class="platform" data-platform="instagram">Instagram</div>
+                <div class="platform" data-platform="facebook">Facebook</div>
+            </div>
+            <div class="error-message" id="errorMessage">
+                Please enter a valid YouTube, Instagram, or Facebook URL
+            </div>
+        </section>
+
+        <section class="progress-container" id="progressContainer">
+            <p>Fetching video information...</p>
+            <div class="progress-bar">
+                <div class="progress" id="progressBar"></div>
+            </div>
+        </section>
+
+        <section class="video-info" id="videoInfo">
+            <div class="video-preview">
+                <div class="thumbnail">
+                    <img id="videoThumbnail" src="" alt="Video thumbnail">
+                </div>
+                <div class="video-details">
+                    <h2 class="video-title" id="videoTitle">Video Title</h2>
+                    <div class="video-meta">
+                        <span id="videoDuration">Duration: 00:00</span> • 
+                        <span id="videoPlatform">Platform: Unknown</span>
+                    </div>
+                    <p id="videoDescription">Video description will appear here.</p>
+                </div>
+            </div>
+            <div class="download-options" id="downloadOptions">
+                <!-- Download options will be populated by JavaScript -->
+            </div>
+            <div class="download-progress" id="downloadProgress">
+                <p>Downloading: <span id="downloadFileName">file.mp4</span></p>
+                <div class="progress-bar">
+                    <div class="progress" id="downloadProgressBar"></div>
+                </div>
+                <p id="downloadPercentage">0%</p>
+            </div>
+            <div class="download-status" id="downloadStatus">
+                <!-- Download status messages will appear here -->
+            </div>
+        </section>
+
+        <section class="history-section" id="historySection">
+            <h2>Recent Downloads</h2>
+            <ul class="history-list" id="historyList">
+                <!-- History items will be populated by JavaScript -->
+            </ul>
+        </section>
+    </main>
+
+    <footer>
+        <p>Video Downloader &copy; 2023 | For educational purposes only</p>
+    </footer>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        // DOM Elements
+        const themeToggle = document.getElementById('themeToggle');
+        const videoUrlInput = document.getElementById('videoUrl');
+        const fetchInfoBtn = document.getElementById('fetchInfoBtn');
+        const errorMessage = document.getElementById('errorMessage');
+        const progressContainer = document.getElementById('progressContainer');
+        const progressBar = document.getElementById('progressBar');
+        const videoInfo = document.getElementById('videoInfo');
+        const videoThumbnail = document.getElementById('videoThumbnail');
+        const videoTitle = document.getElementById('videoTitle');
+        const videoDuration = document.getElementById('videoDuration');
+        const videoPlatform = document.getElementById('videoPlatform');
+        const videoDescription = document.getElementById('videoDescription');
+        const downloadOptions = document.getElementById('downloadOptions');
+        const downloadProgress = document.getElementById('downloadProgress');
+        const downloadProgressBar = document.getElementById('downloadProgressBar');
+        const downloadPercentage = document.getElementById('downloadPercentage');
+        const downloadFileName = document.getElementById('downloadFileName');
+        const downloadStatus = document.getElementById('downloadStatus');
+        const historySection = document.getElementById('historySection');
+        const historyList = document.getElementById('historyList');
+        const toast = document.getElementById('toast');
+        const platformIndicators = document.querySelectorAll('.platform');
+
+        // State
+        let darkMode = localStorage.getItem('darkMode') === 'true';
+        let downloadHistory = JSON.parse(localStorage.getItem('downloadHistory')) || [];
+        let currentVideoData = null;
+
+        // Initialize
+        function init() {
+            // Set theme
+            if (darkMode) {
+                document.body.classList.add('dark-mode');
+                themeToggle.innerHTML = '<i class="fas fa-sun"></i> Light Mode';
+            }
+
+            // Load history
+            renderHistory();
+
+            // Add event listeners
+            themeToggle.addEventListener('click', toggleDarkMode);
+            fetchInfoBtn.addEventListener('click', fetchVideoInfo);
+            videoUrlInput.addEventListener('input', detectPlatform);
+            videoUrlInput.addEventListener('paste', detectPlatform);
+            videoUrlInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    fetchVideoInfo();
+                }
+            });
+
+            // Test with a sample URL on load
+            videoUrlInput.value = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ';
+            detectPlatform();
+        }
+
+        // Toggle dark mode
+        function toggleDarkMode() {
+            darkMode = !darkMode;
+            document.body.classList.toggle('dark-mode');
+            
+            if (darkMode) {
+                themeToggle.innerHTML = '<i class="fas fa-sun"></i> Light Mode';
+            } else {
+                themeToggle.innerHTML = '<i class="fas fa-moon"></i> Dark Mode';
+            }
+            
+            localStorage.setItem('darkMode', darkMode);
+        }
+
+        // Detect platform from URL
+        function detectPlatform() {
+            const url = videoUrlInput.value.trim();
+            let platform = 'unknown';
+            
+            if (isYouTubeUrl(url)) {
+                platform = 'youtube';
+            } else if (isInstagramUrl(url)) {
+                platform = 'instagram';
+            } else if (isFacebookUrl(url)) {
+                platform = 'facebook';
+            }
+            
+            // Update platform indicators
+            platformIndicators.forEach(indicator => {
+                if (indicator.dataset.platform === platform) {
+                    indicator.classList.add('active');
+                } else {
+                    indicator.classList.remove('active');
+                }
+            });
+            
+            // Enable/disable fetch button based on URL validity
+            const isValid = isValidUrl(url);
+            fetchInfoBtn.disabled = !isValid;
+            errorMessage.classList.toggle('visible', !isValid && url.length > 0);
+        }
+
+        // URL validation functions
+        function isYouTubeUrl(url) {
+            return /youtube\.com\/watch\?v=|youtu\.be\//.test(url);
+        }
+
+        function isInstagramUrl(url) {
+            return /instagram\.com\/(p|reel)\//.test(url);
+        }
+
+        function isFacebookUrl(url) {
+            return /facebook\.com\/.+\/videos\//.test(url);
+        }
+
+        function isValidUrl(url) {
+            if (!url) return false;
+            return isYouTubeUrl(url) || isInstagramUrl(url) || isFacebookUrl(url);
+        }
+
+        // Fetch video info (simulated API call)
+        async function fetchVideoInfo() {
+            const url = videoUrlInput.value.trim();
+            
+            if (!isValidUrl(url)) {
+                showToast('Please enter a valid YouTube, Instagram, or Facebook URL', 'error');
+                return;
+            }
+            
+            // Reset UI
+            videoInfo.classList.remove('visible');
+            downloadProgress.classList.remove('visible');
+            downloadStatus.classList.remove('visible');
+            errorMessage.classList.remove('visible');
+            
+            // Show progress
+            progressContainer.classList.add('visible');
+            fetchInfoBtn.disabled = true;
+            
+            try {
+                // Simulate API call with progress
+                for (let i = 0; i <= 100; i += 10) {
+                    progressBar.style.width = `${i}%`;
+                    await new Promise(resolve => setTimeout(resolve, 100));
+                }
+                
+                // Simulate API response delay
+                await new Promise(resolve => setTimeout(resolve, 500));
+                
+                // Get mock data based on platform
+                const platform = getPlatformFromUrl(url);
+                currentVideoData = await generateMockVideoData(platform, url);
+                
+                // Display video info
+                displayVideoInfo(currentVideoData);
+                
+                // Add to history
+                addToHistory(currentVideoData);
+                
+                showToast('Video information fetched successfully', 'success');
+            } catch (error) {
+                showToast('Error fetching video information', 'error');
+            } finally {
+                // Hide progress
+                progressContainer.classList.remove('visible');
+                fetchInfoBtn.disabled = false;
+            }
+        }
+
+        // Get platform from URL
+        function getPlatformFromUrl(url) {
+            if (isYouTubeUrl(url)) return 'youtube';
+            if (isInstagramUrl(url)) return 'instagram';
+            if (isFacebookUrl(url)) return 'facebook';
+            return 'unknown';
+        }
+
+        // Generate mock video data
+        async function generateMockVideoData(platform, url) {
+            // Simulate API delay
+            await new Promise(resolve => setTimeout(resolve, 300));
+            
+            const videoId = extractVideoId(url, platform);
+            const titles = {
+                youtube: [
+                    "How to Build a Responsive Website - Complete Tutorial",
+                    "JavaScript Tutorial for Beginners 2023",
+                    "Amazing Nature Documentary - Wildlife in 4K",
+                    "Cooking Traditional Italian Pasta from Scratch",
+                    "Top 10 Programming Languages to Learn in 2023"
+                ],
+                instagram: [
+                    "Beautiful Sunset at the Beach 🌅",
+                    "My Morning Coffee Routine ☕",
+                    "Workout Motivation 💪",
+                    "Artistic Photography Showcase 📸",
+                    "Delicious Homemade Pizza Recipe 🍕"
+                ],
+                facebook: [
+                    "Funny Cat Compilation - Try Not to Laugh!",
+                    "Travel Vlog: Exploring Japan's Hidden Gems",
+                    "DIY Home Improvement Tips and Tricks",
+                    "Live Music Performance - Acoustic Session",
+                    "Cute Baby Laughing - Happy Moments"
+                ]
+            };
+            
+            const descriptions = {
+                youtube: "This is a sample YouTube video description. In a real application, this would be fetched from the YouTube API. The video showcases amazing content that you'll definitely enjoy watching.",
+                instagram: "This is a sample Instagram video description. In a real application, this would be fetched from the Instagram API. Follow for more amazing content!",
+                facebook: "This is a sample Facebook video description. In a real application, this would be fetched from the Facebook API. Like and share if you enjoyed!"
+            };
+            
+            const thumbnails = {
+                youtube: `https://img.youtube.com/vi/${videoId}/maxresdefault.jpg`,
+                instagram: `https://picsum.photos/600/600?random=${videoId}`,
+                facebook: `https://picsum.photos/800/450?random=${videoId}`
+            };
+            
+            const randomTitle = titles[platform][Math.floor(Math.random() * titles[platform].length)];
+            const randomDuration = `${Math.floor(Math.random() * 10)}:${Math.floor(Math.random() * 60).toString().padStart(2, '0')}`;
+            
+            return {
+                id: videoId,
+                title: randomTitle,
+                description: descriptions[platform],
+                thumbnail: thumbnails[platform],
+                duration: randomDuration,
+                platform: platform.charAt(0).toUpperCase() + platform.slice(1),
+                url: url
+            };
+        }
+
+        // Extract video ID from URL
+        function extractVideoId(url, platform) {
+            if (platform === 'youtube') {
+                const match = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([^&]+)/);
+                return match ? match[1] : 'dQw4w9WgXcQ';
+            }
+            // For Instagram and Facebook, generate a random ID
+            return Math.random().toString(36).substring(2, 10);
+        }
+
+        // Display video info
+        function displayVideoInfo(videoData) {
+            videoThumbnail.src = videoData.thumbnail;
+            videoThumbnail.alt = videoData.title;
+            videoTitle.textContent = videoData.title;
+            videoDuration.textContent = `Duration: ${videoData.duration}`;
+            videoPlatform.textContent = `Platform: ${videoData.platform}`;
+            videoDescription.textContent = videoData.description;
+            
+            // Generate download options based on platform
+            downloadOptions.innerHTML = '';
+            
+            const options = {
+                youtube: [
+                    { quality: 'MP4 720p', size: '125 MB', format: 'mp4' },
+                    { quality: 'MP4 1080p', size: '250 MB', format: 'mp4' },
+                    { quality: 'MP4 4K', size: '500 MB', format: 'mp4' },
+                    { quality: 'MP3 Audio', size: '15 MB', format: 'mp3' }
+                ],
+                instagram: [
+                    { quality: 'MP4 720p', size: '85 MB', format: 'mp4' },
+                    { quality: 'MP4 1080p', size: '170 MB', format: 'mp4' },
+                    { quality: 'MP3 Audio', size: '10 MB', format: 'mp3' }
+                ],
+                facebook: [
+                    { quality: 'MP4 720p', size: '110 MB', format: 'mp4' },
+                    { quality: 'MP4 1080p', size: '220 MB', format: 'mp4' },
+                    { quality: 'MP3 Audio', size: '12 MB', format: 'mp3' }
+                ]
+            };
+            
+            const platformOptions = options[videoData.platform.toLowerCase()] || options.youtube;
+            
+            platformOptions.forEach(option => {
+                const optionElement = document.createElement('div');
+                optionElement.className = 'download-option';
+                optionElement.innerHTML = `
+                    <h3>${option.quality}</h3>
+                    <p>File size: ${option.size}</p>
+                    <button class="download-option-btn" data-quality="${option.quality}" data-format="${option.format}">
+                        <i class="fas fa-download"></i> Download
+                    </button>
+                `;
+                
+                optionElement.querySelector('button').addEventListener('click', () => {
+                    downloadVideo(videoData, option.quality, option.format, option.size);
+                });
+                
+                downloadOptions.appendChild(optionElement);
+            });
+            
+            videoInfo.classList.add('visible');
+        }
+
+        // Simulate video download with progress
+        async function downloadVideo(videoData, quality, format, size) {
+            // Disable all download buttons during download
+            const downloadButtons = document.querySelectorAll('.download-option-btn');
+            downloadButtons.forEach(btn => {
+                btn.disabled = true;
+            });
+            
+            // Show download progress
+            downloadProgress.classList.add('visible');
+            downloadStatus.classList.remove('visible');
+            
+            const fileName = `${videoData.title.replace(/[^a-z0-9]/gi, '_').toLowerCase()}_${quality.replace(/\s+/g, '_').toLowerCase()}.${format}`;
+            downloadFileName.textContent = fileName;
+            
+            try {
+                // Simulate download progress
+                for (let i = 0; i <= 100; i += 5) {
+                    downloadProgressBar.style.width = `${i}%`;
+                    downloadPercentage.textContent = `${i}%`;
+                    await new Promise(resolve => setTimeout(resolve, 50));
+                }
+                
+                // Create and trigger actual file download
+                const content = `This is a simulated ${format.toUpperCase()} file for "${videoData.title}" in ${quality} quality.\n\nPlatform: ${videoData.platform}\nDuration: ${videoData.duration}\nFile Size: ${size}\n\nIn a real application, this would be the actual video/audio file content.`;
+                const blob = new Blob([content], { type: format === 'mp4' ? 'video/mp4' : 'audio/mpeg' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = fileName;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                
+                // Show success message
+                downloadStatus.textContent = `Download completed: ${fileName} (${size})`;
+                downloadStatus.className = 'download-status success visible';
+                
+                // Add to download history
+                addToDownloadHistory(videoData, quality, format, size);
+                
+                showToast(`Download completed: ${videoData.title} (${quality})`, 'success');
+            } catch (error) {
+                downloadStatus.textContent = `Download failed: ${error.message}`;
+                downloadStatus.className = 'download-status error visible';
+                showToast('Download failed', 'error');
+            } finally {
+                // Re-enable download buttons
+                downloadButtons.forEach(btn => {
+                    btn.disabled = false;
+                });
+            }
+        }
+
+        // Add to video info history
+        function addToHistory(videoData) {
+            // Remove if already exists
+            downloadHistory = downloadHistory.filter(item => item.url !== videoData.url);
+            
+            // Add to beginning
+            downloadHistory.unshift({
+                title: videoData.title,
+                url: videoData.url,
+                platform: videoData.platform,
+                date: new Date().toLocaleDateString()
+            });
+            
+            // Keep only last 5 items
+            if (downloadHistory.length > 5) {
+                downloadHistory = downloadHistory.slice(0, 5);
+            }
+            
+            // Save to localStorage
+            localStorage.setItem('downloadHistory', JSON.stringify(downloadHistory));
+            
+            // Update UI
+            renderHistory();
+        }
+
+        // Add to download history
+        function addToDownloadHistory(videoData, quality, format, size) {
+            const fullHistory = JSON.parse(localStorage.getItem('fullDownloadHistory')) || [];
+            
+            fullHistory.unshift({
+                title: videoData.title,
+                url: videoData.url,
+                platform: videoData.platform,
+                quality: quality,
+                format: format,
+                size: size,
+                date: new Date().toLocaleString()
+            });
+            
+            // Keep only last 10 downloads
+            if (fullHistory.length > 10) {
+                fullHistory.length = 10;
+            }
+            
+            localStorage.setItem('fullDownloadHistory', JSON.stringify(fullHistory));
+        }
+
+        // Render download history
+        function renderHistory() {
+            if (downloadHistory.length === 0) {
+                historySection.style.display = 'none';
+                return;
+            }
+            
+            historySection.style.display = 'block';
+            historyList.innerHTML = '';
+            
+            downloadHistory.forEach(item => {
+                const historyItem = document.createElement('li');
+                historyItem.className = 'history-item';
+                historyItem.innerHTML = `
+                    <div class="history-item-info">
+                        <div class="history-item-title">${item.title}</div>
+                        <div class="history-item-url">${item.url}</div>
+                        <div class="history-item-meta">${item.platform} • ${item.date}</div>
+                    </div>
+                    <div class="history-item-action" data-url="${item.url}">
+                        <i class="fas fa-redo"></i> Use Again
+                    </div>
+                `;
+                
+                historyItem.querySelector('.history-item-action').addEventListener('click', () => {
+                    videoUrlInput.value = item.url;
+                    detectPlatform();
+                    fetchVideoInfo();
+                });
+                
+                historyList.appendChild(historyItem);
+            });
+        }
+
+        // Show toast notification
+        function showToast(message, type) {
+            toast.textContent = message;
+            toast.className = 'toast';
+            toast.classList.add(type, 'visible');
+            
+            setTimeout(() => {
+                toast.classList.remove('visible');
+            }, 3000);
+        }
+
+        // Initialize the application
+        init();
+    </script>
+
+    <!-- Font Awesome for icons -->
+    <script src="https://kit.fontawesome.com/a076d05399.js" crossorigin="anonymous"></script>
+</body>
+</html>
